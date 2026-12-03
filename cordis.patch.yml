@@ -1,0 +1,11 @@
+# Bundle layer contributed by dsh-session-rollback-cascade.
+# Applied by `dsh plugin add` into any profile that lists this bundle.
+#
+# One plugin, two session-ending features:
+#  - TRAE-style rollback: per-turn file checkpoints + in-place conversation
+#    truncation, exposed as a /rollback command and a Web rollback button;
+#  - cascade delete: a sidebar Delete action that removes a session with its
+#    subagent lineage, and purges the rollback stores keyed by it.
+- insert:
+    - id: session-rollback-cascade
+      name: dsh-session-rollback-cascade
