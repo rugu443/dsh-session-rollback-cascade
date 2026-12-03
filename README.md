@@ -1,20 +1,10 @@
 # dsh-session-rollback-cascade
 
-> TRAE-style session rollback + cascading session deletion for DeepSeek Harness.
-> Two session plugins merged into one — deleting a session also purges its rollback state.
-
 **两个会话级插件合成一个：TRAE 式「回退」 + 侧栏「删除会话（级联）」。**
 
 DeepSeek Harness 只提供归档、不提供删除；回退插件又要按会话落一大堆持久化状态。分开装时，
 删掉的会话会把这些状态永久留在磁盘上——包括**永不过期**的 recovery gap，它会让此后所有跨过
 该轮次的回退被永久拒绝，而没有任何界面能清除它。合并后，删除动作在同一次调用里把这些状态一起清掉。
-
-## 目录
-
-- [功能](#功能) — [回退](#回退原-domitor-syhdsh-rollback) · [删除会话](#删除会话原-dsh-session-delete-cascade) · [合并带来的新增能力](#合并带来的新增能力)
-- [安装](#安装) — [桌面端](#桌面端) · [从旧插件迁移](#从旧的两个插件迁移)
-- [使用](#使用) — [回退命令](#回退) · [删除会话](#删除会话-1)
-- [实现说明](#实现说明) · [开发](#开发) · [已知边界](#已知边界) · [许可](#许可)
 
 ---
 
@@ -55,15 +45,19 @@ DeepSeek Harness 只提供归档、不提供删除；回退插件又要按会话
 
 ### 桌面端
 
-**设置 → 插件 → 添加插件**，填入包名：
+本插件尚未发布到 npm，**通过 GitHub 仓库地址安装**（仓库已提交构建好的 `lib/`，
+所以下载后即可加载，无需本地构建）：
+
+**设置 → 插件 → 添加插件**，填入：
 
 ```
-dsh-session-rollback-cascade
+https://codeload.github.com/rugu443/dsh-session-rollback-cascade/tar.gz/refs/heads/main
 ```
 
 装完**完全退出并重开 App**。
 
 > ⚠️ 桌面端 profile 不能用 CLI 安装（`profile "desktop" is managed exclusively by the Electron application`）。
+> 更新插件时删掉旧条目、重新填上面的 URL 即可拉到最新 `main` 的构建产物。
 
 ### 从旧的两个插件迁移
 
@@ -84,13 +78,11 @@ dsh plugin --profile <profile> add dsh-session-rollback-cascade
 
 ### 回退
 
-检查点覆盖**最近 10 轮**，按轮次回退。
-
 | 命令 | 用途 |
 | --- | --- |
 | `/rollback` | 选择轮次并打开确认弹窗 |
-| `/rollback latest` | 直接回退最近的检查点（不弹确认框 ⚠️） |
-| `/rollback <n>` | 直接回退到第 n 轮之前 —— **不弹确认框、立即执行** ⚠️ |
+| `/rollback latest` | 直接回退最近的检查点 |
+| `/rollback <n>` | 直接回退到第 n 轮之前 |
 | `/rollback list` | 查看可回退轮次 |
 | `/rollback preview <n>` | 预览受影响文件 |
 | `/rollback retry` | 继续未完成的恢复 |
@@ -98,11 +90,6 @@ dsh plugin --profile <profile> add dsh-session-rollback-cascade
 | `/rollback rescues` | 查看文件救援点 |
 | `/rollback state` | 查看当前回退状态 |
 | `/rollback diagnose` | 诊断信息 |
-
-> ⚠️ **带参数的 `/rollback <n>` 与 `/rollback latest` 会跳过确认弹窗直接执行** —— 框架无法拦截带参数的
-> 输入行（contributions/decorations 只对裸 token 生效，带参数的命令直接交给 handler）。
-> 需要确认弹窗请用不带参数的 `/rollback` 或点击侧栏按钮。
-> 内部 `rollback/query` 只开放 `list` / `state` / `preview` / `file` 四种只读查询。
 
 运行中不能回退。回退只处理具备恢复依据的已跟踪文件，不是整个工作区备份。
 
@@ -139,7 +126,6 @@ dsh plugin --profile <profile> add dsh-session-rollback-cascade
 | `src/client/index.ts` | Client 入口：合并两半，各自 try/catch |
 | `src/client/rollback-client.ts` | 回退 UI（按钮、弹窗、轮次选择器） |
 | `src/client/session-delete-client.ts` | 删除 UI（菜单项、确认弹窗、toast） |
-| `src/invariant.ts` | 已废弃的空入口（`@deprecated`）：DSH 0.2.1 起不再有 invariant 服务，仅为旧配置保留 |
 
 ### 两个必须知道的 cordis 约束
 
